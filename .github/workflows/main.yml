@@ -1,0 +1,46 @@
+name: SEER CHEATZ iOS Build
+
+on:
+workflow_dispatch:
+push:
+branches:
+- main
+
+jobs:
+build:
+runs-on: macos-15
+
+steps:
+  - name: Checkout Repository
+    uses: actions/checkout@v4
+  - name: Select Xcode
+    run: |
+      sudo xcode-select -s /Applications/Xcode.app
+      xcodebuild -version
+  - name: Build iOS App
+    run: |
+      xcodebuild \
+        -project SEERCHEATZ.xcodeproj \
+        -scheme SEERCHEATZ \
+        -sdk iphoneos \
+        -configuration Release \
+        -derivedDataPath build \
+        CODE_SIGNING_ALLOWED=NO \
+        build
+  - name: Package App
+    run: |
+      mkdir -p output
+      APP_PATH=$(find build/Build/Products/Release-iphoneos -name "*.app" -maxdepth 1 | head -n 1)
+      if [ -z "$APP_PATH" ]; then
+        echo "App build failed"
+        exit 1
+      fi
+      mkdir -p output/Payload
+      cp -R "$APP_PATH" output/Payload/
+      cd output
+      zip -r SEERCHEATZ.ipa Payload
+  - name: Upload IPA Artifact
+    uses: actions/upload-artifact@v4
+    with:
+      name: SEER-CHEATZ-IPA
+      path: output/SEERCHEATZ.ipa
