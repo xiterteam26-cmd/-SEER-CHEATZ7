@@ -1,48 +1,53 @@
 name: SEER CHEATZ iOS Build
 
 on:
-workflow_dispatch:
-push:
-branches:
-- main
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
 concurrency:
-group: seer-cheatz-ios-build
-cancel-in-progress: true
+  group: seer-cheatz-ios-build
+  cancel-in-progress: true
 
 jobs:
-build:
-name: Build SEER CHEATZ IPA
-runs-on: macos-15
-timeout-minutes: 30
+  build:
+    name: Build SEER CHEATZ IPA
+    runs-on: macos-15
+    timeout-minutes: 30
 
-steps:
-  - name: Checkout
-    uses: actions/checkout@v4
-  - name: Check Xcode
-    run: xcodebuild -version
-  - name: Check Project Files
-    run: |
-      test -f SEERCHEATZ.xcodeproj/project.pbxproj
-      test -f SEERCHEATZ/SEERCHEATZApp.swift
-      test -f SEERCHEATZ/ContentView.swift
-  - name: Build iOS App
-    run: |
-      xcodebuild \
-        -project SEERCHEATZ.xcodeproj \
-        -scheme SEERCHEATZ \
-        -configuration Release \
-        -sdk iphoneos \
-        -derivedDataPath build \
-        CODE_SIGNING_ALLOWED=NO \
-        build
-  - name: Create IPA
-    run: |
-      mkdir -p Payload
-      cp -R build/Build/Products/Release-iphoneos/SEERCHEATZ.app Payload/
-      zip -r SEER-CHEATZ.ipa Payload
-  - name: Upload IPA
-    uses: actions/upload-artifact@v4
-    with:
-      name: SEER-CHEATZ-IPA
-      path: SEER-CHEATZ.ipa
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Xcode
+        run: xcodebuild -version
+
+      - name: Check Project
+        run: |
+          test -f SEERCHEATZ.xcodeproj/project.pbxproj
+          test -f SEERCHEATZ/SEERCHEATZApp.swift
+          test -f SEERCHEATZ/ContentView.swift
+
+      - name: Build iOS App
+        run: |
+          xcodebuild \
+            -project SEERCHEATZ.xcodeproj \
+            -scheme SEERCHEATZ \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Create IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/SEERCHEATZ.app Payload/
+          zip -r SEER-CHEATZ.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SEER-CHEATZ-IPA
+          path: SEER-CHEATZ.ipa
