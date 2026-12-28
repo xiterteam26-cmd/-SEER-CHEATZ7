@@ -1,11 +1,17 @@
 name: SEER CHEATZ Build
+
 on: [workflow_dispatch]
+
 jobs:
   build:
     runs-on: macos-15
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Check Xcode
         run: xcodebuild -version
+
       - name: Find Project
         run: find . -name "*.xcodeproj"
