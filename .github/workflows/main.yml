@@ -1,20 +1,65 @@
-name: SEER CHEATZ Build
+name: SEER CHEATZ iOS Build
 
-on: [workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
 jobs:
   build:
+    name: Build SEER CHEATZ
     runs-on: macos-15
 
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Check Xcode
         run: xcodebuild -version
 
-      - name: Find Project
-        run: find . -name "*.xcodeproj"
+      - name: Find Xcode Project
+        run: |
+          echo "Searching for Xcode projects..."
+          find . -name "*.xcodeproj" -o -name "*.xcworkspace"
+          echo "Searching for project files..."
+          find . -name "project.pbxproj"
 
-      - name: Test Workflow
-        run: echo "SEER CHEATZ WORKING"
+      - name: Build iOS App
+        run: |
+          PROJECT=$(find . -maxdepth 4 -name "*.xcodeproj" | head -n 1)
+
+          if [ -z "$PROJECT" ]; then
+            echo "ERROR: No .xcodeproj found."
+            exit 1
+          fi
+
+          echo "Project found: $PROJECT"
+
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$(basename "$PROJECT" .xcodeproj)" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package App
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+
+          if [ -z "$APP" ]; then
+            echo "ERROR: App build not found."
+            exit 1
+          fi
+
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -r SEER-CHEATZ.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SEER-CHEATZ-IPA
+          path: SEER-CHEATZ.ipa
